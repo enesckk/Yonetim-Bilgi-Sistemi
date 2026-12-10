@@ -3,9 +3,9 @@
 .events-catalog-page .event-group-card > summary { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:20px; padding:14px 18px; align-items:center; background:#fff; }
 .events-catalog-page .event-group-card > summary:hover { background:#f8fbf9; }
 .events-catalog-page .event-group-card[open] > summary { background:#f6faf7; }
-.events-catalog-page .event-group-category { font-size:9px; letter-spacing:.045em; color:#8c9c90; }
-.events-catalog-page .event-group-copy h3 { font-size:15px; line-height:1.5; margin:3px 0 0; font-weight:650; color:#354d3d; }
-.events-catalog-page .event-group-copy h3 > span { font-size:13px; color:#8f9e93; }
+.events-catalog-page .event-group-category { font-size:11px; letter-spacing:.045em; color:#526758; }
+.events-catalog-page .event-group-copy h3 { font-size:16px; line-height:1.5; margin:3px 0 0; font-weight:650; color:#354d3d; }
+.events-catalog-page .event-group-copy h3 > span { font-size:13px; color:#526758; }
 .events-catalog-page .event-group-metrics { justify-content:flex-end; gap:8px; max-width:310px; }
 .events-catalog-page .event-group-metrics > span { padding:5px 8px; font-size:10px; border-radius:5px; font-weight:550; background:#f0f4f1; color:#6d8273; }
 .events-catalog-page .event-group-metrics > .event-group-attendance { background:#edf6f0; color:#38744c; }
@@ -19,7 +19,7 @@
 .events-catalog-page .event-group-record-count { font-size:10px; padding:5px 9px; }
 .events-catalog-page .event-group-note { padding:10px 18px; font-size:10px; }
 .events-catalog-page .events-catalog-header { padding:22px 24px; }
-.events-catalog-page .events-catalog-header h1 { font-size:25px; margin:7px 0; }
+.events-catalog-page .events-catalog-header h1 { font-size:30px; margin:7px 0; }
 .events-catalog-page .events-catalog-header .muted { font-size:12px; }
 .events-catalog-page .event-year-overview { padding:18px 22px; }
 .events-catalog-page .event-year-metrics > div { padding:14px 17px; }
@@ -33,5 +33,9 @@
 @media(max-width:550px) {
  .events-catalog-page .event-group-copy h3 { font-size:14px; } .events-catalog-page .event-group-expand { min-width:16px; } .events-catalog-page .event-group-expand .when-open, .events-catalog-page .event-group-expand .when-closed { display:none; }
  .events-catalog-page .event-group-record { padding:14px; flex-direction:column; gap:11px; } .events-catalog-page .event-group-record-actions { gap:8px; justify-items:start; }
- .events-catalog-page .events-catalog-header { padding:18px; } .events-catalog-page .events-catalog-header h1 { font-size:22px; }
+ .events-catalog-page .events-catalog-header { padding:18px; } .events-catalog-page .events-catalog-header h1 { font-size:25px; }
+}
+
+.events-catalog-page .events-history > .events-kind-tabs {
+  margin: 0 0 1rem;
 }

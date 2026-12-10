@@ -23,6 +23,40 @@ internal static class DirectorateOrgChartSeeder
         await strategy.ExecuteAsync(async () => await ImportHistoricalRosterCoreAsync(db, logger, ct));
     }
 
+    public static async Task EnsurePublicLibraryFacilitiesAsync(AppDbContext db, CancellationToken ct)
+    {
+        var parentId = await db.OrganizationUnits.Where(u => u.Code == "GENCLIK_KUT")
+            .Select(u => (Guid?)u.Id).SingleOrDefaultAsync(ct);
+        var categoryId = await db.FacilityCategories.Where(c => c.Code == "KUTUPHANE")
+            .Select(c => (Guid?)c.Id).SingleOrDefaultAsync(ct);
+        if (parentId is null || categoryId is null) return;
+
+        var existing = await db.OrganizationUnits.IgnoreQueryFilters()
+            .Select(u => new { u.Code, u.Name }).ToListAsync(ct);
+        foreach (var (code, title, alias) in new[]
+        {
+            ("GK_PANCARLI", "Pancarlı Kütüphanesi", "Pancarlı Gençlik Kütüphanesi"),
+            ("SANAT_KUT", "Şehitkamil Sanat Kütüphanesi", "Sanat Kütüphanesi"),
+        })
+        {
+            if (existing.Any(u => u.Code == code || Tr.CompareInfo.Compare(u.Name.Trim(), title, CompareOptions.IgnoreCase) == 0
+                || Tr.CompareInfo.Compare(u.Name.Trim(), alias, CompareOptions.IgnoreCase) == 0
+                || (code == "SANAT_KUT" && Tr.CompareInfo.Compare(u.Name.Trim(), "Şehitkamil Sanat Merkezi Kütüphanesi", CompareOptions.IgnoreCase) == 0)))
+                continue;
+            db.OrganizationUnits.Add(new OrganizationUnit
+            {
+                Code = code,
+                Name = title,
+                Type = OrganizationUnitType.Facility,
+                Status = OrganizationUnitStatus.Active,
+                ParentId = parentId,
+                FacilityCategoryId = categoryId,
+                CreatedBy = "public-library-catalog",
+            });
+        }
+        if (db.ChangeTracker.HasChanges()) await db.SaveChangesAsync(ct);
+    }
+
     private static async Task ImportHistoricalRosterCoreAsync(AppDbContext db, ILogger logger, CancellationToken ct)
     {
         var roster = Roster();

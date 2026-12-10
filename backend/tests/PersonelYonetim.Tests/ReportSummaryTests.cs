@@ -6,10 +6,12 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using PersonelYonetim.Application.Common.Exceptions;
 using PersonelYonetim.Application.Common.Interfaces;
+using PersonelYonetim.Application.Features.Events;
 using PersonelYonetim.Domain.Authorization;
 using PersonelYonetim.Domain.Entities;
 using PersonelYonetim.Domain.Enums;
 using PersonelYonetim.Infrastructure.Persistence;
+using PersonelYonetim.Infrastructure.Events;
 using PersonelYonetim.Infrastructure.Reports;
 namespace PersonelYonetim.Tests;
 
@@ -64,6 +66,30 @@ public sealed class ReportSummaryTests
         var p = await f.Service.GetAsync("event", new(2026, 1, 1), new(2026, 12, 31), "project"); Assert.Single(p.Rows); Assert.Equal(57678, p.Attendance);
         await Assert.ThrowsAsync<ValidationException>(() => f.Service.GetAsync("bad", new(2026, 1, 1), new(2026, 12, 31)));
         await Assert.ThrowsAsync<ValidationException>(() => f.Service.GetAsync("event", new(2027, 1, 1), new(2026, 12, 31)));
+    }
+    [Fact]
+    public async Task Facility_overview_keeps_visits_separate_from_event_attendance()
+    {
+        await using var f = await Fixture.New();
+        var facility = new OrganizationUnit { Name = "Kütüphane", Type = OrganizationUnitType.Facility, Status = OrganizationUnitStatus.Active };
+        var closed = new OrganizationUnit { Name = "Kapalı tesis", Type = OrganizationUnitType.Facility, Status = OrganizationUnitStatus.Closed };
+        f.Db.OrganizationUnits.AddRange(facility, closed);
+        f.Db.FacilityUsageRecords.AddRange(
+            new FacilityUsageRecord { FacilityId = facility.Id, Year = 2026, Month = 1, ParticipantCount = 70, SourceKey = "visit" },
+            new FacilityUsageRecord { FacilityId = closed.Id, Year = 2026, Month = 1, ParticipantCount = 900, SourceKey = "closed" });
+        var date = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        f.Db.Events.AddRange(
+            new Event { Title = "Kütüphane etkinliği", FacilityId = facility.Id, StartAtUtc = date, Status = EventStatus.Completed, ActualAttendees = 20 },
+            new Event { Title = "Tesis dışı", StartAtUtc = date, Status = EventStatus.Completed, ActualAttendees = 100 },
+            new Event { Title = "Kapalı tesis geçmişi", FacilityId = closed.Id, StartAtUtc = date, Status = EventStatus.Completed, ActualAttendees = 80 });
+        await f.Db.SaveChangesAsync();
+
+        var handler = new GetEventYearSummaryHandler(f.Db, new User(true));
+        var summary = await handler.Handle(new GetEventYearSummaryQuery(2026, FacilitiesOnly: true), default);
+        Assert.Equal(20, summary.TotalAttendance);
+        Assert.Equal(70L, summary.FacilityVisits);
+        var past = await handler.Handle(new GetEventYearSummaryQuery(2025, FacilitiesOnly: true), default);
+        Assert.Null(past.FacilityVisits);
     }
     [Fact]
     public async Task Source_import_is_atomic_and_preserves_repeated_month_rows_without_duplicate_reimport()

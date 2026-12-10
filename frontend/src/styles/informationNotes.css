@@ -70,3 +70,31 @@
   .information-notes-page .information-note-body { margin-top: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .information-notes-page .information-note-list-items > button { transition: none; } }
+
+.information-notes-page .information-notes-layout.is-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.information-notes-page .is-list .information-notes-list {
+  position: static;
+  max-height: none;
+}
+
+.information-notes-page .is-list .information-note-list-items {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.information-note-view .note-back-to-list {
+  margin-bottom: 1rem;
+  min-height: 44px;
+}
+
+@media (max-width: 1000px) {
+  .information-notes-page .has-note .information-notes-list {
+    display: none;
+  }
+
+  .information-notes-page .information-note-view {
+    scroll-margin-top: calc(var(--topbar-h) + 1rem);
+  }
+}

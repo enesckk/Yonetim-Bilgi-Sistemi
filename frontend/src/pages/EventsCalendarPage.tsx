@@ -7,7 +7,7 @@ import { ApiClientError } from '@/api/client'
 import { useAuth } from '@/auth/AuthContext'
 import { PermissionCodes } from '@/auth/permissionCodes'
 import { canImportEvents } from '@/auth/roles'
-import { eventVenueCatalog, venueLabel, type EventVenueCatalog } from '@/lib/eventVenues'
+import { eventVenueCatalog, venueSections, venueLabel, type EventVenueCatalog } from '@/lib/eventVenues'
 import { endOfMonth, startOfMonth, toIso } from '@/lib/eventsDates'
 import { istanbulDayKey, istanbulKeysBetween, specialDayOn } from '@/lib/trHolidays'
 import type { jsPDF } from 'jspdf'
@@ -318,7 +318,7 @@ export function EventsCalendarPage() {
         <div className="employees-toolbar">
           <div className="employees-toolbar-title">
             <div className="employees-toolbar-title-row">
-              <h2>Etkinlik takvimi</h2>
+              <h1 className="events-cal-page-title">Etkinlik takvimi</h1>
               <div className="stat-chip mobile-inline-chip">
                 {loading ? '…' : `${monthEventCount} kayıt`}
               </div>
@@ -594,15 +594,15 @@ export function EventsCalendarPage() {
                     ))}
                   </optgroup>
                 ))}
-                {venues.others.length > 0 ? (
-                  <optgroup label="Diğer tesisler">
-                    {venues.others.map((f) => (
+                {venueSections(venues.others).map(({ label, venues: options }) => (
+                  <optgroup key={label} label={label}>
+                    {options.map((f) => (
                       <option key={f.id} value={f.id}>
                         {f.name}
                       </option>
                     ))}
                   </optgroup>
-                ) : null}
+                ))}
               </select>
               <button type="submit" className="btn-primary" disabled={quickSaving}>
                 {quickSaving ? '…' : 'Ekle'}

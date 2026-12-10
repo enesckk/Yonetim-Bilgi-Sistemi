@@ -20,6 +20,12 @@ export function EventDateRange({ start, end, onChange }: { start: string; end: s
         else { onChange(date < anchor ? date : anchor, date < anchor ? anchor : date); setAnchor(null) }
       }}>{i + 1}</button>
     })}</div>
-    <div className="event-range-head"><button type="button" className="btn-secondary" disabled={!start} onClick={() => { const d = new Date(`${start}T12:00:00`); d.setDate(d.getDate() + 2); onChange(start, key(d)); setAnchor(null) }}>3 günlük etkinlik</button>{end && <button type="button" className="btn-secondary" onClick={() => { onChange(start, ''); setAnchor(null) }}>Bitiş tarihini temizle</button>}</div>
+    {end && (
+      <div className="event-range-head">
+        <button type="button" className="btn-secondary" onClick={() => { onChange(start, ''); setAnchor(null) }}>
+          Bitiş tarihini temizle
+        </button>
+      </div>
+    )}
   </div>
 }

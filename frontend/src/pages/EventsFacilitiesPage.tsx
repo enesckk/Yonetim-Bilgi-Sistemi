@@ -135,42 +135,34 @@ export function EventsFacilitiesPage() {
     )
   }, [cards, search])
 
-  const selected = visible.find((c) => c.id === selectedId) ?? visible[0] ?? null
+  const selected = cards.find((card) => card.id === selectedId)
+  const libraries = cards.filter((card) => card.library).length
+  const catalogGroups = [
+    { title: 'Tesisler', items: visible.filter((card) => !card.library) },
+    { title: 'Kütüphaneler', items: visible.filter((card) => card.library) },
+  ]
 
-  useEffect(() => {
-    if (!selected || selectedId === selected.id) return
+  function selectFacility(id: string) {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
-      next.set('facility', selected.id)
+      if (id) next.set('facility', id)
+      else next.delete('facility')
       return next
-    }, { replace: true })
-  }, [selected, selectedId, setSearchParams])
+    })
+  }
 
   const grouped = useMemo(() => {
     if (!selected) return { upcoming: [] as EventListItem[], past: [] as EventListItem[] }
     return splitEvents(events.filter((e) => matchesVenue(e.facilityId, selected.ids)))
   }, [events, selected])
 
-  const summaryById = useMemo(() => {
-    const now = Date.now()
-    const map = new Map<string, { total: number; upcoming: number; last?: EventListItem; next?: EventListItem }>()
-    for (const card of cards) {
-      const mine = events.filter((e) => matchesVenue(e.facilityId, card.ids))
-      const upcoming = mine
-        .filter((e) => e.status !== 4 && new Date(e.startAtUtc).getTime() >= now)
-        .sort((a, b) => +new Date(a.startAtUtc) - +new Date(b.startAtUtc))
-      const past = mine
-        .filter((e) => e.status === 4 || new Date(e.startAtUtc).getTime() < now)
-        .sort((a, b) => +new Date(b.startAtUtc) - +new Date(a.startAtUtc))
-      map.set(card.id, {
-        total: mine.length,
-        upcoming: upcoming.length,
-        next: upcoming[0],
-        last: past[0],
-      })
+  const recordCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const event of events) {
+      if (event.facilityId) counts.set(event.facilityId, (counts.get(event.facilityId) ?? 0) + 1)
     }
-    return map
-  }, [cards, events])
+    return counts
+  }, [events])
 
   if (!canView) {
     return (
@@ -185,20 +177,36 @@ export function EventsFacilitiesPage() {
       <section className="panel">
         <header className="events-venue-page-head">
           <div>
-            <span className="events-venue-kicker">Etkinlik yönetimi / Tesisler</span>
-            <h2>Tesis programı</h2>
-            <p>Tesislerin yaklaşan etkinliklerini ve geçmiş kayıtlarını tek yerden izleyin.</p>
+            <h1>Tesis programı</h1>
+            <p>Tesis ve kütüphanelerin programlarını ve kayıtlı katılımını inceleyin.</p>
           </div>
-          <span className="events-venue-count">{loading ? '…' : visible.length} tesis</span>
         </header>
 
-        {error ? <p className="form-error">{error}</p> : null}
+        {error && <p className="form-error" role="alert">{error} <button type="button" className="btn-secondary" onClick={() => void load()}>Tekrar dene</button></p>}
+        {!loading && !error && (
+          <div className="facility-overview">
+            <EventYearOverview facilityCount={cards.length} />
+            {cards.length > 0 && (
+              <section className="facility-distribution" aria-labelledby="facility-distribution-title">
+                <h2 id="facility-distribution-title">Tesis dağılımı</h2>
+                <div className="facility-distribution-bar" aria-hidden="true">
+                  <span style={{ flexGrow: cards.length - libraries }} />
+                  <span style={{ flexGrow: libraries }} />
+                </div>
+                <dl>
+                  <div><dt>Genel tesisler</dt><dd>{cards.length - libraries}</dd></div>
+                  <div><dt>Kütüphaneler</dt><dd>{libraries}</dd></div>
+                </dl>
+              </section>
+            )}
+          </div>
+        )}
         {loading ? (
           <div className="ui-skeleton-stack">
             <span className="ui-skeleton" />
             <span className="ui-skeleton" />
           </div>
-        ) : visible.length === 0 && !search.trim() ? (
+        ) : error ? null : cards.length === 0 ? (
           <p className="muted">Gösterilecek tesis yok.</p>
         ) : (
           <div className="events-venue-layout">
@@ -217,51 +225,46 @@ export function EventsFacilitiesPage() {
                 />
               </form>
               {visible.length === 0 ? (
-                <p className="events-venue-empty">Eşleşen tesis yok.</p>
+                <p className="events-venue-empty" role="status">Eşleşen tesis yok.</p>
               ) : (
-                <ul className="events-venue-list">
-                  {visible.map((item) => {
-                    const row = summaryById.get(item.id)
-                    const on = selected?.id === item.id
-                    return (
-                      <li key={item.id}>
-                        <button
-                          type="button"
-                          className={`events-venue-card${on ? ' is-on' : ''}`}
-                          onClick={() =>
-                            setSearchParams((prev) => {
-                              const next = new URLSearchParams(prev)
-                              next.set('facility', item.id)
-                              return next
-                            })
-                          }
-                        >
-                          <span className="events-venue-card-icon" aria-hidden="true">{item.name.slice(0, 1)}</span>
-                          <span className="events-venue-card-copy">
-                            <strong>{item.name}</strong>
-                            <em>
-                              {row?.upcoming
-                                ? `${row.upcoming} yaklaşan · ${row.total} toplam`
-                                : row?.total
-                                  ? `${row.total} kayıt`
-                                  : 'Henüz etkinlik yok'}
-                            </em>
-                          </span>
-                          <span className="events-venue-card-arrow" aria-hidden="true">›</span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
+                <div className="facility-directory">
+                  {catalogGroups.map(({ title, items }) => items.length > 0 && (
+                    <section key={title} className="facility-directory-group">
+                      <h3>{title} <span>{items.length}</span></h3>
+                      <ul className="events-venue-list">
+                        {items.map((item) => {
+                          const total = item.ids.reduce((sum, id) => sum + (recordCounts.get(id) ?? 0), 0)
+                          const on = selected?.id === item.id
+                          return (
+                            <li key={item.id}>
+                              <button
+                                type="button"
+                                className={`events-venue-card${on ? ' is-on' : ''}`}
+                                aria-pressed={on}
+                                aria-controls="facility-selection-detail"
+                                onClick={() => selectFacility(item.id)}
+                              >
+                                <span className="events-venue-card-copy">
+                                  <strong>{item.name}</strong>
+                                  <em>{total ? `${total.toLocaleString('tr-TR')} kayıt` : 'Henüz kayıt yok'}</em>
+                                </span>
+                                <span className="events-venue-card-arrow" aria-hidden="true">›</span>
+                              </button>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
               )}
             </aside>
 
             {selected ? (
-              <div className="events-venue-detail">
+              <div className="events-venue-detail" id="facility-selection-detail">
                 <header className="events-venue-detail-head">
                   <div>
-                    <span className="events-venue-kicker">Tesis detayı</span>
-                    <h3>{selected.name}</h3>
+                    <h3 aria-live="polite">{selected.name}</h3>
                     {(selected.contactName || selected.phone) && <p className="venue-source-contact"><span>Tesis yetkilisi: {selected.contactName || 'Belirtilmemiş'}</span>{selected.phone && <span>{selected.phone}</span>}</p>}
                     {selected.subtitle ? (
                       <p className="events-venue-halls">
@@ -272,6 +275,7 @@ export function EventsFacilitiesPage() {
                     ) : null}
                   </div>
                   <div className="events-venue-detail-actions">
+                    <button type="button" className="btn-secondary" onClick={() => selectFacility('')}>Genel görünüm</button>
                     <Link
                       to={`/events/calendar?facility=${encodeURIComponent(selected.id)}`}
                       className="btn-link"
@@ -318,7 +322,12 @@ export function EventsFacilitiesPage() {
                   </section>
                 </div>
               </div>
-            ) : null}
+            ) : (
+              <section className="events-venue-detail facility-selection-empty" id="facility-selection-detail">
+                <h3>Tesis programını açın</h3>
+                <p>Takvimi, yıllık katılımı ve faaliyet kayıtlarını görmek için listeden bir tesis seçin.</p>
+              </section>
+            )}
           </div>
         )}
       </section>

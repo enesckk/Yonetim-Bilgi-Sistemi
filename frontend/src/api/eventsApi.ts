@@ -400,10 +400,12 @@ export interface EventYearSummary {
   completedProjects: number
   totalAttendance: number
   recordsWithAttendance: number
+  facilityVisits?: number | null
 }
-export function fetchEventYearSummary(year: number, facilityId?: string) {
+export function fetchEventYearSummary(year: number, facilityId?: string, facilitiesOnly = false) {
   const query = new URLSearchParams({ year: String(year) })
   if (facilityId) query.set('facilityId', facilityId)
+  if (facilitiesOnly) query.set('facilitiesOnly', 'true')
   return apiRequest<EventYearSummary>('/api/events/year-summary?' + query)
 }
 

@@ -48,8 +48,8 @@ export function AppUpdateNotice() {
 
   if (!available) return null
   return (
-    <aside className="app-update-notice" role="status" aria-live="polite">
-      <span>Yeni sürüm hazır. Değişiklikleri görmek için sayfayı yenileyin.</span>
+    <aside className="app-update-notice" aria-label="Uygulama güncellemesi">
+      <span role="status">Yeni sürüm hazır</span>
       <button type="button" className="btn-primary" onClick={() => window.location.reload()}>Yenile</button>
     </aside>
   )

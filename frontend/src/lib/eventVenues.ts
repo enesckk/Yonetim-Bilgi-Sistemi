@@ -18,7 +18,15 @@ export type EventVenueCatalog = {
 
 export function isLibraryVenue(n: OrgNode): boolean {
   const name = n.name.toLocaleLowerCase('tr-TR')
-  return name.includes('kütüphane')
+  return n.code?.toUpperCase() !== 'SAMI' && !name.includes('sami benli') &&
+    (n.facilityCategoryName?.toLocaleLowerCase('tr-TR') === 'kütüphane' || name.includes('kütüphane'))
+}
+
+export function venueSections(nodes: OrgNode[]) {
+  return [
+    { label: 'Diğer tesisler', venues: nodes.filter((node) => !isLibraryVenue(node)) },
+    { label: 'Kütüphaneler', venues: nodes.filter(isLibraryVenue) },
+  ].filter((section) => section.venues.length > 0)
 }
 
 export function collectFacilities(nodes: OrgNode[], acc: OrgNode[] = []): OrgNode[] {
@@ -42,7 +50,7 @@ function byTrName(a: OrgNode, b: OrgNode) {
 
 export function eventVenueCatalog(tree: OrgNode[]): EventVenueCatalog {
   const facilities = collectFacilities(tree).filter(
-    (n) => n.status !== CLOSED && n.status !== OUT_OF_USE && !isLibraryVenue(n),
+    (n) => n.status !== CLOSED && n.status !== OUT_OF_USE,
   )
   const kkm = facilities.find(isKkm)
   const halls = kkm ? facilities.filter((n) => n.parentId === kkm.id).sort(byTrName) : []
@@ -71,6 +79,7 @@ export type VenueCard = {
   contactName?: string | null
   phone?: string | null
   ids: string[]
+  library?: boolean
 }
 
 export function venueCards(catalog: EventVenueCatalog): VenueCard[] {
@@ -88,7 +97,8 @@ export function venueCards(catalog: EventVenueCatalog): VenueCard[] {
       name: f.name,
       contactName: f.contactName,
       phone: f.phone,
-      subtitle: f.facilityCategoryName || f.typeLabel,
+      subtitle: isLibraryVenue(f) ? 'Kütüphane' : f.facilityCategoryName === 'Kütüphane' ? 'Tesis' : f.facilityCategoryName || f.typeLabel,
+      library: isLibraryVenue(f),
       ids: [f.id],
     })
   }

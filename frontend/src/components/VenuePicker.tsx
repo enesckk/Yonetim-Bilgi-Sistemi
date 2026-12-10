@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { venueLabel, type EventVenueCatalog } from '@/lib/eventVenues'
+import { venueLabel, venueSections, type EventVenueCatalog } from '@/lib/eventVenues'
 
 export function VenuePicker({ catalog, value, onChange }: { catalog: EventVenueCatalog; value: string; onChange: (id: string) => void }) {
   const [open, setOpen] = useState(false)
@@ -32,7 +32,7 @@ export function VenuePicker({ catalog, value, onChange }: { catalog: EventVenueC
         <div className="venue-picker-options">
           {!q && option('', 'Tüm birimler')}
           {groups.map((g) => <div key={g.parent.id} className="venue-picker-group"><p>{g.label}</p>{option(g.parent.id, 'Tüm salonlar')}{g.halls.filter((h) => matches(g.label) || matches(h.name)).map((h) => option(h.id, h.name))}</div>)}
-          {others.length > 0 && <div className="venue-picker-group"><p>Diğer tesisler</p>{others.map((f) => option(f.id, f.name))}</div>}
+          {venueSections(others).map(({ label, venues }) => <div className="venue-picker-group" key={label}><p>{label}</p>{venues.map((f) => option(f.id, f.name))}</div>)}
           {q && groups.length === 0 && others.length === 0 && <p className="venue-picker-empty">Eşleşen birim veya salon yok.</p>}
         </div>
       </div>}

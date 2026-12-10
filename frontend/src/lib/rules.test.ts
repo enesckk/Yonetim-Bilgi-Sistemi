@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatRate, levelFromCoverage } from '@/lib/coverage'
-import { isLibraryVenue } from '@/lib/eventVenues'
+import { eventVenueCatalog, isLibraryVenue, venueSections } from '@/lib/eventVenues'
 import { formatPhone } from '@/lib/phone'
 
 describe('levelFromCoverage', () => {
@@ -28,9 +28,22 @@ describe('formatRate', () => {
 })
 
 describe('isLibraryVenue', () => {
-  it('excludes libraries from event venues', () => {
+  it('identifies libraries without classifying Sami Benli as a library venue', () => {
     expect(isLibraryVenue({ name: 'Mehmet Akif Ersoy Gençlik Kütüphanesi' } as never)).toBe(true)
     expect(isLibraryVenue({ name: 'Mehmet Akif Salonu' } as never)).toBe(false)
+    expect(isLibraryVenue({ code: 'SAMI', name: 'M. Sami Benli Kütüphanesi' } as never)).toBe(false)
+  })
+})
+
+describe('event venue catalog', () => {
+  it('reuses library facility IDs and separates Sami Benli from the library group', () => {
+    const catalog = eventVenueCatalog([
+      { id: 'library', name: 'Aktoprak Gençlik Kütüphanesi', type: 6, status: 1 },
+      { id: 'sami', code: 'SAMI', name: 'M. Sami Benli Kütüphanesi', type: 6, status: 1 },
+      { id: 'closed', name: 'Kapalı Kütüphane', type: 6, status: 3 },
+    ] as Parameters<typeof eventVenueCatalog>[0])
+    expect(venueSections(catalog.others).map(({ label, venues }) => [label, venues.map((venue) => venue.id)]))
+      .toEqual([['Diğer tesisler', ['sami']], ['Kütüphaneler', ['library']]])
   })
 })
 

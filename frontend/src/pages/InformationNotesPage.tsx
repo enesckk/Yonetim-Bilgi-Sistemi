@@ -46,6 +46,9 @@ export function InformationNotesPage() {
   const [eventDate, setEventDate] = useState('')
   const sequence = useRef(0)
   const detailSequence = useRef(0)
+  const viewRef = useRef<HTMLElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const shouldFocus = useRef<'reader' | 'search' | null>(null)
   const load = useCallback(async () => {
     const s = ++sequence.current
     setLoading(true)
@@ -91,15 +94,14 @@ export function InformationNotesPage() {
         .catch((e) => setError(e.message))
   }, [editing])
   useEffect(() => {
-    const firstNote = items.find((note) => note.eventId === eventId)
-    if (eventId && !selectedId && !loading && firstNote) {
-      setParams((previous) => {
-        const next = new URLSearchParams(previous)
-        next.set('note', firstNote.id)
-        return next
-      }, { replace: true })
+    if (shouldFocus.current === 'reader' && selectedId) {
+      viewRef.current?.focus()
+    } else if (shouldFocus.current === 'search' && !selectedId) {
+      searchRef.current?.focus()
     }
-  }, [eventId, selectedId, loading, items, setParams])
+    shouldFocus.current = null
+  }, [selectedId])
+
   const visible = items.filter((n) =>
     [n.title, n.subject, n.eventTitle ?? '', n.preparedBy]
       .join(' ')
@@ -222,7 +224,6 @@ export function InformationNotesPage() {
     <div className="information-notes-page">
       <section className={`panel information-notes-head${editing !== undefined ? ' information-notes-head--editing' : ''}`}>
         <div>
-          <p className="information-notes-eyebrow">BELGE ARŞİVİ</p>
           <h1>Bilgi notları</h1>
           <p className="muted">
             Etkinlik ve projelerin bilgi notlarını tek yerden inceleyin.
@@ -348,12 +349,13 @@ export function InformationNotesPage() {
           </div>
         </form>
       ) : (
-        <div className="information-notes-layout">
+        <div className={`information-notes-layout${selectedId ? ' has-note' : ' is-list'}`}>
           <section className="panel information-notes-list" aria-label="Bilgi notu arşivi">
             <div className="information-notes-list-heading"><strong>Belgeler</strong><span aria-live="polite">{loading ? '…' : visible.length}</span></div>
             <label>
               Bilgi notu ara
               <input
+                ref={searchRef}
                 type="search"
                 placeholder="Başlık, konu veya proje…"
                 value={search}
@@ -377,7 +379,10 @@ export function InformationNotesPage() {
                     key={n.id}
                     aria-current={selectedId === n.id ? 'true' : undefined}
                     className={selectedId === n.id ? 'is-selected' : ''}
-                    onClick={() => pick(n.id)}
+                    onClick={() => {
+                      if (window.matchMedia('(max-width: 1000px)').matches) shouldFocus.current = 'reader'
+                      pick(n.id)
+                    }}
                   >
                     <strong>{n.title}</strong>
                     <span>{n.dateText || 'Tarih belirtilmemiş'}</span>
@@ -387,7 +392,15 @@ export function InformationNotesPage() {
               </div>
             )}
           </section>
-          <section className="panel information-note-view">
+          {selectedId && <section ref={viewRef} tabIndex={-1} aria-label="Bilgi notu detayı" className="panel information-note-view">
+            <button type="button" className="btn-secondary note-back-to-list" onClick={() => {
+              shouldFocus.current = 'search'
+              setParams((previous) => {
+                const next = new URLSearchParams(previous)
+                next.delete('note')
+                return next
+              })
+            }}>Bilgi notları listesine dön</button>
             {selected ? (
               <>
                 <header>
@@ -448,7 +461,7 @@ export function InformationNotesPage() {
                 <p>Detaylarını okumak ve bilgi notunu indirmek için listeden bir kayıt açın.</p>
               </div>
             )}
-          </section>
+          </section>}
         </div>
       )}
     </div>

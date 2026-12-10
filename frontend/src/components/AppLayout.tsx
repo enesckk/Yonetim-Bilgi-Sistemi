@@ -1,3 +1,4 @@
+import { AppUpdateNotice } from '@/components/AppUpdateNotice'
 import { PwaInstallPrompt } from '@/components/PwaInstallPrompt'
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Outlet, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -548,6 +549,8 @@ export function AppLayout() {
           ) : (
             <div className="topbar-search-spacer" aria-hidden="true" />
           )}
+
+          <AppUpdateNotice />
 
           <div className="topbar-actions">
             {canNotifications ? (

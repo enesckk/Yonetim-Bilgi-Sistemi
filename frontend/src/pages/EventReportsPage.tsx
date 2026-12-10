@@ -1,4 +1,5 @@
 import '@/styles/reportCenter.css'
+import { EventYearOverview } from '@/components/EventYearOverview'
 import { ReportSummaryPanel } from '@/components/ReportSummaryPanel'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -94,9 +95,9 @@ export function EventReportsPage() {
   return (
     <div className="activity-reports-page">
       <section className="report-center-heading">
-        <div><span className="activity-eyebrow">RAPORLAR</span><h1>Rapor merkezi</h1><p>Faaliyetleri, tesis kullanımını ve program sonuçlarını tek yerden inceleyin.</p></div>
-        <span className="report-word-label">Word olarak indirilebilir</span>
+        <div><h1>Rapor merkezi</h1><p>Faaliyetleri, tesis kullanımını ve program sonuçlarını tek yerden inceleyin.</p></div>
       </section>
+      {section === 'activity' && <EventYearOverview />}
       <nav className="report-center-tabs" aria-label="Rapor türü">
         {([
           ['activity', 'Faaliyet raporu', 'Hazırla, düzenle ve sun'],

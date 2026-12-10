@@ -39,12 +39,31 @@ public sealed class GetEventYearSummaryHandler(AppDbContext db, ICurrentUserServ
         if (!user.HasPermission(PermissionCodes.EventsView)) throw new ForbiddenException("Etkinlikleri görüntüleme yetkiniz yok.");
         var events = db.Events.AsNoTracking();
         var allowed = await UnitScopeHelper.AllowedUnitIdsAsync(db, user, ct);
-        if (allowed is not null) events = events.Where(e => e.FacilityId != null && allowed.Contains(e.FacilityId.Value));
+        if (allowed is not null)
+            events = events.Where(e => e.FacilityId != null && allowed.Contains(e.FacilityId.Value));
+
+        var units = db.OrganizationUnits.AsNoTracking();
+        if (request.FacilitiesOnly)
+            units = units.Where(u => u.Type == OrganizationUnitType.Facility
+                && u.Status != OrganizationUnitStatus.Closed && u.Status != OrganizationUnitStatus.OutOfUse);
         if (request.FacilityId is Guid facility)
-        {
-            var ids = await db.OrganizationUnits.Where(u => u.Id == facility || u.ParentId == facility).Select(u => u.Id).ToListAsync(ct);
+            units = units.Where(u => u.Id == facility || u.ParentId == facility);
+        if (allowed is not null)
+            units = units.Where(u => allowed.Contains(u.Id));
+
+        var ids = units.Select(u => u.Id);
+        var isFacilitySummary = request.FacilitiesOnly || request.FacilityId.HasValue;
+        if (isFacilitySummary)
             events = events.Where(e => e.FacilityId != null && ids.Contains(e.FacilityId.Value));
-        }
-        return await EventYearStatistics.CalculateAsync(events, request.Year, ct);
+
+        var summary = await EventYearStatistics.CalculateAsync(events, request.Year, ct);
+        if (!isFacilitySummary) return summary;
+
+        var visits = await db.FacilityUsageRecords.AsNoTracking()
+            .Where(row => row.Year == request.Year && ids.Contains(row.FacilityId))
+            .GroupBy(row => row.Year)
+            .Select(group => (long?)group.Sum(row => row.ParticipantCount))
+            .SingleOrDefaultAsync(ct);
+        return summary with { FacilityVisits = visits };
     }
 }

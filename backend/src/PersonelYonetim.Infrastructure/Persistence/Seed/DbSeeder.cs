@@ -69,6 +69,7 @@ public static class DbSeeder
         {
             await DirectorateOrgChartSeeder.ImportHistoricalRosterAsync(db, logger, cancellationToken);
         }
+        await DirectorateOrgChartSeeder.EnsurePublicLibraryFacilitiesAsync(db, cancellationToken);
         await ChildTheatre2026Import.SeedAsync(db, logger, cancellationToken);
         await HistoricalEvents2024And2025Import.SeedAsync(db, logger, cancellationToken);
         await Bilimfest2026Import.SeedAsync(db, logger, cancellationToken);

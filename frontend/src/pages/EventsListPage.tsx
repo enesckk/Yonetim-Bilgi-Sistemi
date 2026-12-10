@@ -70,6 +70,7 @@ export function EventsListPage() {
   const [preset, setPreset] = useState<Preset>('')
   const [sort, setSort] = useState('startDesc')
   const [page, setPage] = useState(1)
+  const [hasOpenedOverview, setHasOpenedOverview] = useState(false)
   const sequence = useRef(0)
   useEffect(() => {
     const s = params.get('search') ?? ''
@@ -192,30 +193,17 @@ export function EventsListPage() {
     <div className="events-page events-catalog-page">
       <section className="panel events-catalog-header">
         <div>
-          <p className="information-notes-eyebrow">Etkinlik yönetimi</p>
           <h1>Etkinlik ve projeler</h1>
-          <p className="muted">
-            Programları yıllara göre inceleyin; kayıt detaylarına ve bilgi notlarına ulaşın.
-          </p>
         </div>
         <div className="events-catalog-actions">
           {admin && (
-            <>
-              <button
-                className="btn-secondary"
-                disabled={loading || !sorted.length}
-                onClick={() => downloadEventsCsv(sorted)}
-              >
-                Excel indir
-              </button>
-              <button
-                className="btn-secondary"
-                disabled={loading || !sorted.length}
-                onClick={() => void downloadEventsPdf(sorted)}
-              >
-                PDF indir
-              </button>
-            </>
+            <details className="events-exports">
+              <summary className="btn-secondary">Dışa aktar</summary>
+              <div>
+                <button type="button" className="btn-secondary" disabled={loading || !sorted.length} onClick={() => downloadEventsCsv(sorted)}>Excel indir</button>
+                <button type="button" className="btn-secondary" disabled={loading || !sorted.length} onClick={() => void downloadEventsPdf(sorted)}>PDF indir</button>
+              </div>
+            </details>
           )}
           {canManage && (
             <>
@@ -229,25 +217,41 @@ export function EventsListPage() {
           )}
         </div>
       </section>
-      <EventYearOverview />
-      <nav className="events-kind-tabs" aria-label="Kayıt türü">
-        {[
-          ['', 'Tümü'],
-          ['event', 'Etkinlik ve geziler'],
-          ['project', 'Projeler'],
-        ].map(([v, label]) => (
-          <button
-            type="button"
-            key={v}
-            className={kind === v ? 'is-active' : ''}
-            aria-pressed={kind === v}
-            onClick={() => setKind(v)}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
       <section className="panel events-history">
+        <form className="events-catalog-search" onSubmit={submit}>
+          <input
+            aria-label="Etkinlik veya proje ara"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Başlık veya açıklama ara…"
+          />
+          <button type="submit" className="btn-primary">
+            Ara
+          </button>
+          {canManage && canImportEvents(user) && (
+            <Link className="btn-secondary" to="/events/import">
+              Excel yükle
+            </Link>
+          )}
+        </form>
+        <nav className="events-kind-tabs" aria-label="Kayıt türü">
+          {[
+            ['', 'Tümü'],
+            ['event', 'Etkinlik ve geziler'],
+            ['project', 'Projeler'],
+          ].map(([v, label]) => (
+            <button
+              type="button"
+              key={v}
+              className={kind === v ? 'is-active' : ''}
+              aria-pressed={kind === v}
+              onClick={() => setKind(v)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
         <header className="events-history-head">
           <div>
             <h2>
@@ -271,6 +275,7 @@ export function EventsListPage() {
                 type="button"
                 key={v}
                 className={phase === v ? 'is-active' : ''}
+                aria-pressed={phase === v}
                 onClick={() => setPhase(v as EventPhase | '')}
               >
                 {label}
@@ -278,23 +283,6 @@ export function EventsListPage() {
             ))}
           </div>
         </header>
-        <form className="events-catalog-search" onSubmit={submit}>
-          <input
-            aria-label="Ara"
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Başlık veya açıklama ara…"
-          />
-          <button type="submit" className="btn-primary">
-            Ara
-          </button>
-          {canManage && canImportEvents(user) && (
-            <Link className="btn-secondary" to="/events/import">
-              Excel yükle
-            </Link>
-          )}
-        </form>
         <details className="events-advanced-filters">
           <summary>Tarih ve kategori filtreleri</summary>
           <div className="events-advanced-fields">
@@ -465,6 +453,10 @@ export function EventsListPage() {
           </div>
         )}
       </section>
+      <details className="events-catalog-overview" onToggle={(event) => { if (event.currentTarget.open) setHasOpenedOverview(true) }}>
+        <summary>Yıllık faaliyet özeti</summary>
+        {hasOpenedOverview && <EventYearOverview />}
+      </details>
     </div>
   )
 }

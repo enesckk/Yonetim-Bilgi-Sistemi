@@ -487,8 +487,8 @@ public sealed class GetEventsQueryValidator : AbstractValidator<GetEventsQuery>
     }
 }
 
-public sealed record EventYearSummaryDto(int Year, int CompletedEvents, int CompletedProjects, long TotalAttendance, int RecordsWithAttendance);
-public sealed record GetEventYearSummaryQuery(int Year, Guid? FacilityId = null) : IRequest<EventYearSummaryDto>;
+public sealed record EventYearSummaryDto(int Year, int CompletedEvents, int CompletedProjects, long TotalAttendance, int RecordsWithAttendance, long? FacilityVisits = null);
+public sealed record GetEventYearSummaryQuery(int Year, Guid? FacilityId = null, bool FacilitiesOnly = false) : IRequest<EventYearSummaryDto>;
 
 public sealed record GetEventCategoryOptionsQuery : IRequest<EventCategoryOptionsDto>;
 public sealed record EventCategoryOptionsDto(IReadOnlyList<string> Events, IReadOnlyList<string> Projects);

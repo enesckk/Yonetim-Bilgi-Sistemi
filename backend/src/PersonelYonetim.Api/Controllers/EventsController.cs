@@ -40,8 +40,8 @@ public sealed class EventsController : ControllerBase
 
     [HttpGet("year-summary")]
     [RequirePermission(PermissionCodes.EventsView)]
-    public async Task<IActionResult> YearSummary([FromQuery] int year, [FromQuery] Guid? facilityId, CancellationToken ct)
-        => Ok(ApiResponse<EventYearSummaryDto>.Ok(await _sender.Send(new GetEventYearSummaryQuery(year, facilityId), ct)));
+    public async Task<IActionResult> YearSummary([FromQuery] int year, [FromQuery] Guid? facilityId, CancellationToken ct, [FromQuery] bool facilitiesOnly = false)
+        => Ok(ApiResponse<EventYearSummaryDto>.Ok(await _sender.Send(new GetEventYearSummaryQuery(year, facilityId, facilitiesOnly), ct)));
 
     [HttpGet("conflicts")]
     [RequirePermission(PermissionCodes.EventsView)]

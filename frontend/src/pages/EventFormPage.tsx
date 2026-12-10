@@ -13,7 +13,7 @@ import { EventParticipants } from '@/components/EventParticipants'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { fetchOrganizationTree, type OrgNode } from '@/api/organizationApi'
-import { eventVenueCatalog } from '@/lib/eventVenues'
+import { eventVenueCatalog, venueSections } from '@/lib/eventVenues'
 import { fetchEmployeeFormOptions, type LookupItem } from '@/api/employeesApi'
 import {
   fetchEventCategoryOptions,
@@ -523,7 +523,7 @@ export function EventFormPage() {
 
         <form className="form-grid events-form" onSubmit={onSubmit}>
           <fieldset disabled={saving} className="event-form-fieldset">
-            <div className="event-form-section-title span-2"><span>01</span><div><h2>Temel bilgiler</h2><p>{project ? 'Projenizi adlandırın ve kategorisini belirleyin.' : 'Etkinliğinizi adlandırın ve kategorisini belirleyin.'}</p></div><small>* Zorunlu alan</small></div>
+            <div className="event-form-section-title span-2"><div><h2>Temel bilgiler</h2><p>{project ? 'Projenizi adlandırın ve kategorisini belirleyin.' : 'Etkinliğinizi adlandırın ve kategorisini belirleyin.'}</p></div><small>* Zorunlu alan</small></div>
 
             <label className="event-form-title-field">
               {project ? 'Proje adı *' : 'Etkinlik adı *'}
@@ -536,7 +536,7 @@ export function EventFormPage() {
               />
             </label>
             <div className="event-category-field"><CategoryCombobox label={project ? 'Proje kategorisi' : 'Etkinlik kategorisi'} value={categoryText} options={project ? [...projectCategoryOptions, ...categorySuggestions.projects] : [...eventCategoryOptions.map(c => c.label), ...categorySuggestions.events]} placeholder={project ? 'Örn. TÜBİTAK, GİZ, AB Projeleri' : 'Kategori seçin veya yeni bir kategori yazın'} onChange={text => setForm(prev => ({ ...prev, ...resolveCategory(text, prev.category === 'project') }))} />{categorySuggestionsError && <small className="category-suggestions-note">Kayıtlı kategoriler yüklenemedi. Hazır seçenekleri kullanabilir veya kategori yazabilirsiniz.</small>}</div>
-            <div className="event-form-section-title span-2"><span>02</span><div><h2>Yer ve program</h2><p>Tesisi, başlangıcı ve varsa bitiş zamanını belirleyin.</p></div></div>
+            <div className="event-form-section-title span-2"><div><h2>Yer ve program</h2><p>Tesisi, başlangıcı ve varsa bitiş zamanını belirleyin.</p></div></div>
             <label className="span-2">
               Tesis / salon
               <select aria-label="Tesis / salon" value={form.facilityId} onChange={(e) => onFacilityChange(e.target.value)}>
@@ -552,15 +552,15 @@ export function EventFormPage() {
                     ))}
                   </optgroup>
                 ))}
-                {venueCatalog.others.length > 0 ? (
-                  <optgroup label="Diğer tesisler">
-                    {venueCatalog.others.map((f) => (
+                {venueSections(venueCatalog.others).map(({ label, venues: options }) => (
+                  <optgroup key={label} label={label}>
+                    {options.map((f) => (
                       <option key={f.id} value={f.id}>
                         {f.name}
                       </option>
                     ))}
                   </optgroup>
-                ) : null}
+                ))}
               </select>
             </label>
             <EventDateRange start={datePart(form.startAtLocal)} end={datePart(form.endAtLocal)} onChange={(start, end) => {
@@ -615,7 +615,7 @@ export function EventFormPage() {
                 }}
               />
             </label>
-            <div className="event-form-section-title span-2"><span>03</span><div><h2>Katılım ve açıklama</h2><p>Planlanan ve gerçekleşen katılımı ayrı ayrı kaydedin.</p></div></div>
+            <div className="event-form-section-title span-2"><div><h2>Katılım ve açıklama</h2><p>Planlanan ve gerçekleşen katılımı ayrı ayrı kaydedin.</p></div></div>
             <label>
               Beklenen katılımcı
               <input
