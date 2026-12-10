@@ -1,3 +1,4 @@
+import { PwaInstallPrompt } from '@/components/PwaInstallPrompt'
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Outlet, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { fetchUnreadNotificationCount } from '@/api/notificationsApi'
@@ -592,6 +593,7 @@ export function AppLayout() {
         </header>
 
         <main className="content">
+          <PwaInstallPrompt />
           <Outlet />
         </main>
       </div>

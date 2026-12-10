@@ -11,7 +11,6 @@ import { PersonnelRoute } from '@/auth/PersonnelRoute'
 import { PermissionRoute } from '@/auth/PermissionRoute'
 import { LoginPage } from '@/pages/LoginPage'
 import { PermissionCodes } from '@/auth/permissionCodes'
-import { PwaInstallPrompt } from '@/components/PwaInstallPrompt'
 import { AppUpdateNotice } from '@/components/AppUpdateNotice'
 
 const EventReportsPage = lazy(() => import('@/pages/EventReportsPage').then(m => ({ default: m.EventReportsPage })))
@@ -152,7 +151,6 @@ export default function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
-          <PwaInstallPrompt />
           <AppUpdateNotice />
         </BrowserRouter>
       </ConfirmProvider>

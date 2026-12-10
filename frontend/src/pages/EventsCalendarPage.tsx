@@ -96,6 +96,7 @@ export function EventsCalendarPage() {
   const [quickSaving, setQuickSaving] = useState(false)
   const [quickError, setQuickError] = useState<string | null>(null)
   const quickTitleRef = useRef<HTMLInputElement>(null)
+  const dayDetailsRef = useRef<HTMLDivElement>(null)
 
   const selectedFacilityName = useMemo(() => venueLabel(venues, facilityId), [venues, facilityId])
 
@@ -339,14 +340,16 @@ export function EventsCalendarPage() {
               <button
                 type="button"
                 className="btn-secondary"
+                aria-label="Önceki ay"
                 onClick={() => setCursor(startOfMonth(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1)))}
               >
                 ‹
               </button>
-              <strong className="events-cal-month">{monthLabel(cursor)}</strong>
+              <strong className="events-cal-month" aria-live="polite">{monthLabel(cursor)}</strong>
               <button
                 type="button"
                 className="btn-secondary"
+                aria-label="Sonraki ay"
                 onClick={() => setCursor(startOfMonth(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1)))}
               >
                 ›
@@ -400,7 +403,7 @@ export function EventsCalendarPage() {
             </li>
           </ul>
 
-          <div className="events-cal-grid" role="grid" aria-label={monthLabel(cursor)}>
+          <div className="events-cal-grid" role="group" aria-label={monthLabel(cursor)}>
             {WEEKDAYS.map((d) => (
               <div key={d} className="events-cal-head">
                 {d}
@@ -427,10 +430,18 @@ export function EventsCalendarPage() {
                   ]
                     .filter(Boolean)
                     .join(' ')}
-                  onClick={() => {
+                  aria-label={[
+                    cell.date.toLocaleDateString('tr-TR', { dateStyle: 'full' }),
+                    events.length ? `${events.length} kayıt` : 'Kayıt yok',
+                    special?.name,
+                  ].filter(Boolean).join(', ')}
+                  aria-pressed={isSelected}
+                  aria-current={isToday ? 'date' : undefined}
+                  aria-controls="events-calendar-day-details"
+                  onClick={(event) => {
                     setSelectedDay(cell.key)
-                    if (canManage) {
-                      window.setTimeout(() => quickTitleRef.current?.focus(), 0)
+                    if (event.detail > 0 && window.matchMedia('(max-width: 720px)').matches) {
+                      dayDetailsRef.current?.scrollIntoView({ block: 'start' })
                     }
                   }}
                 >
@@ -467,9 +478,9 @@ export function EventsCalendarPage() {
           </div>
         </div>
 
-        <div className="events-cal-detail">
+        <div id="events-calendar-day-details" ref={dayDetailsRef} className="events-cal-detail">
           <div className="events-cal-detail-head">
-            <div>
+            <div aria-live="polite">
               <h3>
                 {selectedDay
                   ? new Date(selectedDay + 'T12:00:00').toLocaleDateString('tr-TR', {
@@ -500,6 +511,52 @@ export function EventsCalendarPage() {
               </Link>
             ) : null}
           </div>
+          {!selectedDay ? (
+            <p className="events-cal-empty">Detay için takvimden bir güne tıklayın.</p>
+          ) : loading ? (
+            <p className="events-cal-empty">Bu günün etkinlikleri yükleniyor…</p>
+          ) : selectedEvents.length === 0 ? (
+            <p className="events-cal-empty">
+              {canManage ? 'Bu günde henüz etkinlik yok.' : 'Bu günde etkinlik yok.'}
+            </p>
+          ) : (
+            <ul className="events-cal-agenda">
+              {selectedEvents.map((e) => {
+                const phase = eventPhase(e.status, e.startAtUtc)
+                const showStatus = e.status === 1 || e.status === 3 || e.status === 4
+                return (
+                  <li
+                    key={e.id}
+                    className={e.status === 3 ? 'is-cancelled' : phase === 'done' ? 'is-done' : ''}
+                  >
+                    <Link to={`/events/${e.id}`}>
+                      <time dateTime={e.startAtUtc}>
+                        {e.isDateOnly ? 'Saat belirtilmemiş' : new Date(e.startAtUtc).toLocaleTimeString('tr-TR', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          timeZone: 'Europe/Istanbul',
+                        })}
+                      </time>
+                      <span className="events-cal-agenda-body">
+                        <strong>{agendaTitle(e)}</strong>
+                        {e.categoryLabel || e.facilityName ? (
+                          <em>
+                            {e.categoryLabel ? <span>{e.categoryLabel}</span> : null}
+                            {e.facilityName ? <span>{e.facilityName}</span> : null}
+                          </em>
+                        ) : null}
+                      </span>
+                      {showStatus ? (
+                        <span className={`event-status-pill status-${e.status}`}>
+                          {eventPhaseLabel(e.status, e.startAtUtc)}
+                        </span>
+                      ) : null}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
           {canManage && selectedDay ? (
             <form className="events-cal-compose" onSubmit={(e) => void onQuickCreate(e)}>
               <input
@@ -553,52 +610,6 @@ export function EventsCalendarPage() {
               {quickError ? <p className="form-error events-cal-compose-error">{quickError}</p> : null}
             </form>
           ) : null}
-          {!selectedDay ? (
-            <p className="events-cal-empty">Detay için takvimden bir güne tıklayın.</p>
-          ) : loading ? (
-            <p className="events-cal-empty">Bu günün etkinlikleri yükleniyor…</p>
-          ) : selectedEvents.length === 0 ? (
-            <p className="events-cal-empty">
-              {canManage ? 'Bu günde henüz etkinlik yok.' : 'Bu günde etkinlik yok.'}
-            </p>
-          ) : (
-            <ul className="events-cal-agenda">
-              {selectedEvents.map((e) => {
-                const phase = eventPhase(e.status, e.startAtUtc)
-                const showStatus = e.status === 1 || e.status === 3 || e.status === 4
-                return (
-                  <li
-                    key={e.id}
-                    className={e.status === 3 ? 'is-cancelled' : phase === 'done' ? 'is-done' : ''}
-                  >
-                    <Link to={`/events/${e.id}`}>
-                      <time dateTime={e.startAtUtc}>
-                        {e.isDateOnly ? 'Saat belirtilmemiş' : new Date(e.startAtUtc).toLocaleTimeString('tr-TR', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                          timeZone: 'Europe/Istanbul',
-                        })}
-                      </time>
-                      <span className="events-cal-agenda-body">
-                        <strong>{agendaTitle(e)}</strong>
-                        {e.categoryLabel || e.facilityName ? (
-                          <em>
-                            {e.categoryLabel ? <span>{e.categoryLabel}</span> : null}
-                            {e.facilityName ? <span>{e.facilityName}</span> : null}
-                          </em>
-                        ) : null}
-                      </span>
-                      {showStatus ? (
-                        <span className={`event-status-pill status-${e.status}`}>
-                          {eventPhaseLabel(e.status, e.startAtUtc)}
-                        </span>
-                      ) : null}
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
         </div>
       </section>
     </div>
