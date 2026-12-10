@@ -32,6 +32,8 @@ describe('isLibraryVenue', () => {
     expect(isLibraryVenue({ name: 'Mehmet Akif Ersoy Gençlik Kütüphanesi' } as never)).toBe(true)
     expect(isLibraryVenue({ name: 'Mehmet Akif Salonu' } as never)).toBe(false)
     expect(isLibraryVenue({ code: 'SAMI', name: 'M. Sami Benli Kütüphanesi' } as never)).toBe(false)
+    expect(isLibraryVenue({ code: 'GK_ZEYTINLI', name: 'Zeytinli ŞESEM', facilityCategoryName: 'Kütüphane' } as never)).toBe(false)
+    expect(isLibraryVenue({ name: 'Zeytinli ŞESEM', facilityCategoryName: 'Kütüphane' } as never)).toBe(false)
   })
 })
 

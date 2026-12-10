@@ -18,8 +18,10 @@ export type EventVenueCatalog = {
 
 export function isLibraryVenue(n: OrgNode): boolean {
   const name = n.name.toLocaleLowerCase('tr-TR')
-  return n.code?.toUpperCase() !== 'SAMI' && !name.includes('sami benli') &&
-    (n.facilityCategoryName?.toLocaleLowerCase('tr-TR') === 'kütüphane' || name.includes('kütüphane'))
+  const code = n.code?.toUpperCase()
+  if (code === 'SAMI' || name.includes('sami benli')) return false
+  if (code === 'GK_ZEYTINLI' || name.trim() === 'zeytinli şesem') return false
+  return n.facilityCategoryName?.toLocaleLowerCase('tr-TR') === 'kütüphane' || name.includes('kütüphane')
 }
 
 export function venueSections(nodes: OrgNode[]) {
