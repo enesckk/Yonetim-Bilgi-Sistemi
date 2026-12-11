@@ -166,11 +166,11 @@ public sealed class ImportEventsHandler : IRequestHandler<ImportEventsCommand, E
                 continue;
             }
 
-            if (status is EventStatus.Published or EventStatus.Completed
+            if (status == EventStatus.Published
                 && facilityId is null
                 && settlementId is null)
             {
-                rows.Add(Fail(i + 2, title, ["Planlanan/yapılan kayıt için mahalle veya tesis yazın."]));
+                rows.Add(Fail(i + 2, title, ["Planlanan kayıt için mahalle veya tesis yazın."]));
                 continue;
             }
 

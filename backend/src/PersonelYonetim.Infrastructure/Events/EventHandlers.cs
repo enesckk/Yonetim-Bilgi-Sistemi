@@ -117,7 +117,7 @@ internal static class EventConflictHelper
     {
         var hasCoords = entity.Latitude is not null && entity.Longitude is not null;
         if (!hasCoords && entity.FacilityId is null && !hasSettlement)
-            throw new ValidationException("location", "Planlanan veya yapılan kayıt için mahalle, tesis veya koordinat gerekir.");
+            throw new ValidationException("location", "Planlanan kayıt için mahalle, tesis veya koordinat gerekir.");
     }
 
     public static EventDetailDto ToDetail(Event e, int seriesCount = 0) => new()
@@ -472,7 +472,7 @@ public sealed class CreateEventHandler : IRequestHandler<CreateEventCommand, Gui
                 CreatedBy = _currentUser.UserName ?? "system"
             };
 
-            if (entity.Status is EventStatus.Published or EventStatus.Completed)
+            if (entity.Status == EventStatus.Published)
                 EventConflictHelper.EnsurePublishLocation(entity, settlements.Count > 0);
 
             _db.Events.Add(entity);
@@ -638,7 +638,7 @@ public sealed class UpdateEventHandler : IRequestHandler<UpdateEventCommand>
         var settlementCount = directorateWide
             ? request.Settlements.Count
             : await _db.EventSettlements.CountAsync(x => x.EventId == entity.Id, cancellationToken);
-        if (entity.Status is EventStatus.Published or EventStatus.Completed)
+        if (entity.Status == EventStatus.Published)
             EventConflictHelper.EnsurePublishLocation(entity, settlementCount > 0);
 
         if (directorateWide)
@@ -710,7 +710,7 @@ public sealed class ChangeEventStatusHandler : IRequestHandler<ChangeEventStatus
                 "status",
                 $"{EventLabels.Status(entity.Status)} durumundan {EventLabels.Status(request.Status)} durumuna geçilemez.");
 
-        if (request.Status is EventStatus.Published or EventStatus.Completed)
+        if (request.Status == EventStatus.Published)
             EventConflictHelper.EnsurePublishLocation(
                 entity,
                 await _db.EventSettlements.AnyAsync(x => x.EventId == entity.Id, cancellationToken));

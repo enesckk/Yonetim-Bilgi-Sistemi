@@ -240,8 +240,8 @@ public sealed class CreateEventCommandValidator : AbstractValidator<CreateEventC
                 (x.Latitude.HasValue && x.Longitude.HasValue)
                 || x.FacilityId.HasValue
                 || x.Settlements.Any(s => s.SettlementId != Guid.Empty))
-            .WithMessage("Planlanan veya yapılan etkinlik için mahalle, tesis veya koordinat gerekir.")
-            .When(x => x.Status is EventStatus.Published or EventStatus.Completed);
+            .WithMessage("Planlanan etkinlik için mahalle, tesis veya koordinat gerekir.")
+            .When(x => x.Status == EventStatus.Published);
     }
 }
 
@@ -276,8 +276,8 @@ public sealed class UpdateEventCommandValidator : AbstractValidator<UpdateEventC
                 (x.Latitude.HasValue && x.Longitude.HasValue)
                 || x.FacilityId.HasValue
                 || x.Settlements.Any(s => s.SettlementId != Guid.Empty))
-            .WithMessage("Planlanan veya yapılan etkinlik için mahalle, tesis veya koordinat gerekir.")
-            .When(x => x.Status is EventStatus.Published or EventStatus.Completed);
+            .WithMessage("Planlanan etkinlik için mahalle, tesis veya koordinat gerekir.")
+            .When(x => x.Status == EventStatus.Published);
     }
 }
 

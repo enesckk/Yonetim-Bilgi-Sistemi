@@ -49,17 +49,19 @@ public class EventValidatorsTests
         new UpdateEventCommandValidator().TestValidate(command).ShouldNotHaveAnyValidationErrors();
     }
 
-    [Fact]
-    public void Create_still_requires_a_location_without_settlement_or_facility()
+    [Theory]
+    [InlineData(EventStatus.Published, true)]
+    [InlineData(EventStatus.Completed, false)]
+    public void Create_requires_a_location_only_when_published(EventStatus status, bool requiresLocation)
     {
         var command = new CreateEventCommand
         {
             Title = "Konumsuz etkinlik",
             StartAtUtc = PastDate,
-            Status = EventStatus.Completed
+            Status = status
         };
 
         var result = new CreateEventCommandValidator().TestValidate(command);
-        Assert.Contains(result.Errors, error => error.ErrorMessage.Contains("mahalle"));
+        Assert.Equal(requiresLocation, result.Errors.Any(error => error.ErrorMessage.Contains("mahalle")));
     }
 }
