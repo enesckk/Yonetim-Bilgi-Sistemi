@@ -1,5 +1,6 @@
 import '@/styles/eventForm.css'
 import '@/styles/eventDetail.css'
+import { LocationPickerMap } from '@/components/LocationPickerMap'
 import { EventDateRange } from '@/components/EventDateRange'
 import { previewInformationNote, saveInformationNote, type NoteInput } from '@/api/informationNotesApi'
 import { CategoryCombobox } from '@/components/CategoryCombobox'
@@ -59,6 +60,11 @@ function toLocalInput(iso?: string | null) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+function validCoordinate(value: string, limit: number) {
+  const coordinate = Number(value)
+  return value.trim() && Number.isFinite(coordinate) && Math.abs(coordinate) <= limit ? coordinate : null
+}
+
 function fromLocalInput(value: string) {
   return new Date(value).toISOString()
 }
@@ -98,6 +104,7 @@ type FormState = {
   latitude: string
   longitude: string
   address: string
+  externalVenueName: string
   expectedAttendees: string
   actualAttendees: string
   responsibleEmployeeId: string
@@ -120,6 +127,7 @@ const emptyForm = (): FormState => ({
   latitude: '',
   longitude: '',
   address: '',
+  externalVenueName: '',
   expectedAttendees: '',
   actualAttendees: '',
   responsibleEmployeeId: '',
@@ -242,6 +250,8 @@ export function EventFormPage() {
           if (cancelled) return
           setParticipantNames(ev.participantNames ?? [])
           setInitialStatus(ev.status)
+          const address = ev.address ?? ''
+          const addressBreak = ev.facilityId ? -1 : address.indexOf('\n')
           setForm({
             title: ev.title,
             description: ev.description ?? '',
@@ -254,7 +264,8 @@ export function EventFormPage() {
             facilityId: ev.facilityId ?? '',
             latitude: ev.latitude != null ? String(ev.latitude) : '',
             longitude: ev.longitude != null ? String(ev.longitude) : '',
-            address: ev.address ?? '',
+            address: addressBreak < 0 ? address : address.slice(addressBreak + 1),
+            externalVenueName: addressBreak < 0 ? '' : address.slice(0, addressBreak),
             expectedAttendees: ev.expectedAttendees != null ? String(ev.expectedAttendees) : '',
             actualAttendees: ev.actualAttendees != null ? String(ev.actualAttendees) : '',
             responsibleEmployeeId: ev.responsibleEmployeeId ?? '',
@@ -376,7 +387,8 @@ export function EventFormPage() {
       facilityId,
       latitude: f?.latitude != null ? String(f.latitude) : '',
       longitude: f?.longitude != null ? String(f.longitude) : '',
-      address: f?.address?.trim() ? f.address : facilityId ? prev.address : '',
+      address: f?.address?.trim() ?? '',
+      externalVenueName: '',
     }))
   }
 
@@ -397,7 +409,9 @@ export function EventFormPage() {
       facilityId: form.facilityId || null,
       latitude: form.latitude.trim() ? Number(form.latitude) : null,
       longitude: form.longitude.trim() ? Number(form.longitude) : null,
-      address: form.address.trim() || null,
+      address: (form.facilityId
+        ? form.address.trim()
+        : [form.externalVenueName.trim(), form.address.trim()].filter(Boolean).join('\n')) || null,
       expectedAttendees: attendees != null && Number.isFinite(attendees) ? attendees : null,
       actualAttendees: actual != null && Number.isFinite(actual) ? actual : null,
       responsibleEmployeeId: form.responsibleEmployeeId || null,
@@ -455,6 +469,16 @@ export function EventFormPage() {
     if (!canManage || participantsLoading || noteLoading) return
     if (form.endAtLocal && (form.isDateOnly ? datePart(form.endAtLocal) < datePart(form.startAtLocal) : form.endAtLocal <= form.startAtLocal)) {
       setError('Bitiş, başlangıçtan sonra olmalıdır.'); return
+    }
+    if (!form.facilityId && (form.externalVenueName.trim() || (!isEdit && (form.address.trim() || form.latitude || form.longitude)))) {
+      if (!form.externalVenueName.trim() || !form.address.trim() || !form.latitude || !form.longitude) {
+        setError('Dış mekân için mekân adı, adres ve harita pini girin.')
+        return
+      }
+      if (validCoordinate(form.latitude, 90) == null || validCoordinate(form.longitude, 180) == null) {
+        setError('Geçerli bir enlem ve boylam girin.')
+        return
+      }
     }
     setSaving(true)
     setError(null)
@@ -563,6 +587,40 @@ export function EventFormPage() {
                 ))}
               </select>
             </label>
+            {!form.facilityId && (
+              <details className="event-form-extra span-2">
+                <summary><strong>Dış mekân ekle</strong></summary>
+                <div className="event-form-extra-content form-grid">
+                  <label>
+                    Dış mekân adı
+                    <input value={form.externalVenueName} maxLength={150} onChange={e => setField('externalVenueName', e.target.value)} />
+                  </label>
+                  <label>
+                    Dış mekân adresi
+                    <input value={form.address} maxLength={349} onChange={e => setField('address', e.target.value)} />
+                  </label>
+                  <label>
+                    Enlem
+                    <input type="number" step="any" min={-90} max={90} value={form.latitude} onChange={e => setField('latitude', e.target.value)} />
+                  </label>
+                  <label>
+                    Boylam
+                    <input type="number" step="any" min={-180} max={180} value={form.longitude} onChange={e => setField('longitude', e.target.value)} />
+                  </label>
+                  <div className="span-2">
+                    <LocationPickerMap
+                      latitude={validCoordinate(form.latitude, 90)}
+                      longitude={validCoordinate(form.longitude, 180)}
+                      onPick={(latitude, longitude) => setForm(prev => ({
+                        ...prev,
+                        latitude: latitude.toFixed(6),
+                        longitude: longitude.toFixed(6),
+                      }))}
+                    />
+                  </div>
+                </div>
+              </details>
+            )}
             <EventDateRange start={datePart(form.startAtLocal)} end={datePart(form.endAtLocal)} onChange={(start, end) => {
               setStartAtLocal(combineLocal(start, timePart(form.startAtLocal)))
               setField('endAtLocal', end ? combineLocal(end, timePart(form.endAtLocal, '18:00')) : '')
@@ -1052,7 +1110,7 @@ export function EventDetailPage() {
 
         <div className="event-detail-facts" aria-label="Etkinlik özeti">
           <article><span>Tarih ve program</span><strong>{formatWhen(item.startAtUtc, item.isDateOnly)}</strong>{item.endAtUtc && <small>Bitiş: {formatWhen(item.endAtUtc, item.isDateOnly)}</small>}</article>
-          <article><span>Etkinlik yeri</span><strong>{item.facilityName || item.address || 'Henüz belirtilmedi'}</strong><small>{item.organizingUnitName || 'Tesis ve konum bilgisi'}</small></article>
+          <article><span>Etkinlik yeri</span><strong>{item.facilityName || item.address?.split('\n')[0] || 'Henüz belirtilmedi'}</strong><small>{item.organizingUnitName || 'Tesis ve konum bilgisi'}</small></article>
           <article><span>Katılım</span><strong>{item.actualAttendees != null ? `${item.actualAttendees.toLocaleString('tr-TR')} kişi` : item.expectedAttendees != null ? `${item.expectedAttendees.toLocaleString('tr-TR')} kişi bekleniyor` : 'Henüz belirtilmedi'}</strong><small>{item.categoryLabel || 'Etkinlik ve program bilgileri'}</small></article>
         </div>
         <nav className="event-detail-nav" aria-label="Etkinlik bölümleri"><a href="#event-notes">Bilgi notları <span aria-hidden="true">→</span></a><a href="#event-visuals">Afiş ve fotoğraflar <span aria-hidden="true">→</span></a><a href="#event-details">Etkinlik ayrıntıları <span aria-hidden="true">→</span></a></nav>
