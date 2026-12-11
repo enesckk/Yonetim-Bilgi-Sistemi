@@ -10,7 +10,7 @@ public static class AppSettingKeys
     public const string ReportsPdfMaxRows = "Reports.PdfMaxRows";
     public const string DataQualityActiveOnlyDefault = "DataQuality.ActiveOnlyDefault";
     public const string NotificationsEmailEnabled = "Notifications.EmailEnabled";
-    public static string ScienceReportedAttendance(int year) => $"Reports.ScienceSehitkamil.{year}.Attendance";
+    public static string DirectorateVerifiedAttendance(int year) => $"Reports.Directorate.{year}.VerifiedAttendance";
 }
 
 public sealed record AppSettingDefinition(
@@ -28,12 +28,12 @@ public static class AppSettingCatalog
     public static IReadOnlyList<AppSettingDefinition> All { get; } =
     [
         new(
-            AppSettingKeys.ScienceReportedAttendance(2026),
-            "138539",
+            AppSettingKeys.DirectorateVerifiedAttendance(2026),
+            (138_539 + 2_035 + 8_000).ToString(System.Globalization.CultureInfo.InvariantCulture),
             AppSettingValueType.Integer,
             "Raporlar",
-            "Bilim Şehitkamil 2026 rapor katılımı",
-            "Bilim Şehitkamil 2026 Yılı Faaliyet Raporu’nda bildirilen toplam katılım. YBS etkinlik katılımına eklenmez.",
+            "2026 müdürlük doğrulanmış katılım toplamı",
+            "2026 mutabakatı: Bilim Şehitkamil istatistiği (138.539), ana toplama alınmayan özel günler (2.035) ve YBS Çocuk Tiyatrosu (8.000).",
             IsReadOnly: true),
         new(
             AppSettingKeys.OrganizationDisplayName,

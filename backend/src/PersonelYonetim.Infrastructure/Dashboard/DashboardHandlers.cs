@@ -172,7 +172,7 @@ public sealed class GetDashboardSummaryHandler
 
         var participationYear = DateTime.UtcNow.AddHours(3).Year;
         long reachedCitizens = 0;
-        long? scienceReportedAttendance = null;
+        long? directorateVerifiedAttendance = null;
         var totalEvents = 0;
         var totalProjects = 0;
         if (_currentUser.HasPermission(PermissionCodes.EventsView))
@@ -183,13 +183,13 @@ public sealed class GetDashboardSummaryHandler
             reachedCitizens = (await PersonelYonetim.Infrastructure.Events.EventYearStatistics.CalculateAsync(events, participationYear, cancellationToken)).TotalAttendance;
             if (allowedUnits is null)
             {
-                var reportedKey = AppSettingKeys.ScienceReportedAttendance(participationYear);
+                var reportedKey = AppSettingKeys.DirectorateVerifiedAttendance(participationYear);
                 var reportedValue = await _db.AppSettings.AsNoTracking()
                     .Where(setting => setting.Key == reportedKey)
                     .Select(setting => setting.Value)
                     .SingleOrDefaultAsync(cancellationToken);
                 if (long.TryParse(reportedValue, out var reported) && reported >= 0)
-                    scienceReportedAttendance = reported;
+                    directorateVerifiedAttendance = reported;
             }
 
             totalProjects = await events.CountAsync(e => e.Category == EventCategories.Project, cancellationToken);
@@ -203,7 +203,7 @@ public sealed class GetDashboardSummaryHandler
             TotalProjects = totalProjects,
             ParticipationYear = participationYear,
             ReachedCitizens = reachedCitizens,
-            ScienceReportedAttendance = scienceReportedAttendance,
+            DirectorateVerifiedAttendance = directorateVerifiedAttendance,
             ActiveEmployees = active,
             PassiveEmployees = passive,
             TotalUnits = totalUnits,

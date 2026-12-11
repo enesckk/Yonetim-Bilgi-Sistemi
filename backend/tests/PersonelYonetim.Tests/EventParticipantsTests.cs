@@ -11,6 +11,7 @@ using PersonelYonetim.Application.Features.Dashboard;
 using PersonelYonetim.Domain.Authorization;
 using PersonelYonetim.Domain.Entities;
 using PersonelYonetim.Domain.Enums;
+using PersonelYonetim.Domain.Settings;
 using PersonelYonetim.Infrastructure.Events;
 using PersonelYonetim.Infrastructure.Dashboard;
 using PersonelYonetim.Infrastructure.Persistence;
@@ -132,6 +133,29 @@ public class EventParticipantsTests
         Assert.Equal(3, summary.Cards.TotalEvents); Assert.Equal(1, summary.Cards.TotalProjects);
         var limited = await new GetDashboardSummaryHandler(db, new User(false)).Handle(new(), default);
         Assert.Equal(0, limited.Cards.TotalEvents); Assert.Equal(0, limited.Cards.TotalProjects);
+    }
+
+    [Fact]
+    public async Task Dashboard_exposes_a_verified_directorate_total_without_adding_event_attendance()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options);
+        await db.Database.EnsureCreatedAsync();
+
+        var year = DateTime.UtcNow.AddHours(3).Year;
+        var approved = Assert.Single(AppSettingCatalog.All, x => x.Key == AppSettingKeys.DirectorateVerifiedAttendance(2026));
+        db.AppSettings.Add(new AppSetting { Key = AppSettingKeys.DirectorateVerifiedAttendance(year), Value = approved.DefaultValue });
+        db.Events.Add(new Event { Title = "Özel gün katılımı", StartAtUtc = new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc), Status = EventStatus.Completed, ActualAttendees = 2_035 });
+        await db.SaveChangesAsync();
+
+        var summary = await new GetDashboardSummaryHandler(db, new User()).Handle(new(), default);
+        Assert.Equal(148_574L, summary.Cards.DirectorateVerifiedAttendance);
+        Assert.Equal(2_035L, summary.Cards.ReachedCitizens);
+        Assert.Equal(1, summary.Cards.TotalEvents);
+
+        var denied = await new GetDashboardSummaryHandler(db, new User(false)).Handle(new(), default);
+        Assert.Null(denied.Cards.DirectorateVerifiedAttendance);
     }
 
     [Fact]

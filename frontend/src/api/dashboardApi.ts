@@ -10,7 +10,7 @@ export interface DashboardCards {
   totalProjects: number
   participationYear: number
   reachedCitizens: number
-  scienceReportedAttendance?: number | null
+  directorateVerifiedAttendance?: number | null
   totalEmployees: number
   activeEmployees: number
   passiveEmployees: number

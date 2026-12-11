@@ -139,7 +139,7 @@ export function StaffDashboardPage() {
               <Link to="/events/list?kind=event" className="staff-dash-card is-events">
                 <span><Icon d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2Z" />Etkinlik</span>
                 <strong className={loading ? 'is-skeleton' : undefined}>{loading ? '—' : fmt(cards?.totalEvents)}</strong>
-                <small>Gezi dahil tüm etkinlikler</small>
+                <small>Gezi dahil kayıtlı etkinlikler</small>
               </Link>
               <Link to="/events/list?kind=project" className="staff-dash-card is-projects">
                 <span><Icon d="M3 7h7l2 2h9v11H3V7ZM3 7V4h7l2 3" />Projeler</span>
@@ -147,17 +147,10 @@ export function StaffDashboardPage() {
                 <small>Kayıtlı projeler</small>
               </Link>
               <Link to="/events/list" className="staff-dash-card is-citizens">
-                <span><Icon d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />YBS etkinlik katılımı</span>
-                <strong className={loading ? 'is-skeleton' : undefined}>{loading ? '—' : fmt(cards?.reachedCitizens)}</strong>
-                <small>{cards?.participationYear ?? new Date().getFullYear()} · Tamamlanan etkinlik ve projeler</small>
+                <span><Icon d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />Toplam katılım</span>
+                <strong className={loading ? 'is-skeleton' : undefined}>{loading ? '—' : fmt(cards?.directorateVerifiedAttendance ?? cards?.reachedCitizens)}</strong>
+                <small>{cards?.participationYear ?? new Date().getFullYear()} · {cards?.directorateVerifiedAttendance != null ? 'Müdürlük faaliyet toplamı' : 'Tamamlanan etkinlik ve projeler'}</small>
               </Link>
-              {cards?.scienceReportedAttendance != null && (
-                <article className="staff-dash-card is-citizens">
-                  <span>Bilim Şehitkamil katılımı</span>
-                  <strong>{fmt(cards.scienceReportedAttendance)}</strong>
-                  <small>{cards.participationYear} · Birim faaliyet raporunda bildirilen</small>
-                </article>
-              )}
             </>
           ) : null}
         </div>
