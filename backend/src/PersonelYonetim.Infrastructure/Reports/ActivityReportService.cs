@@ -167,6 +167,27 @@ public sealed class ActivityReportService(AppDbContext db, ICurrentUserService u
         try { await db.SaveChangesAsync(ct); } catch (DbUpdateConcurrencyException) { throw new ConflictException("Rapor başka bir oturumda değişti. Güncel raporu açın."); }
         return await GetAsync(id, ct);
     }
+    public async Task DeleteAsync(Guid id, int revision, CancellationToken ct = default)
+    {
+        Ensure(write: true);
+        var report = await Row(id, ct);
+        const string conflict = "Rapor başka bir oturumda değişti. Güncel raporu açın.";
+        if (report.Revision != revision) throw new ConflictException(conflict);
+
+        report.IsDeleted = true;
+        report.DeletedAtUtc = DateTime.UtcNow;
+        report.DeletedBy = user.UserName;
+        report.Revision++;
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException(conflict);
+        }
+    }
+
     public async Task<ActivityReportAssetDto> UploadAsync(Guid id, EventMediaUpload upload, CancellationToken ct = default)
     {
         Ensure(true); await Row(id, ct); var type = EventMediaService.Validate(upload);

@@ -9,6 +9,7 @@ import { useConfirm } from '@/components/ConfirmDialog'
 import { ApiClientError } from '@/api/client'
 import { mediaSelectionError } from '@/api/eventMediaApi'
 import {
+  deleteActivityReport,
   downloadActivityReport,
   generateActivityReport,
   getActivityReport,
@@ -600,6 +601,21 @@ export function ActivityReportEditorPage() {
       navigate(`/events/reports/${created.id}`)
     })
   }
+  async function removeReport() {
+    if (!manage || !detail || busy || dirty) return
+    const report = detail.report
+    const approved = await confirm({
+      title: 'Faaliyet raporunu sil',
+      message: `“${report.title}” (${report.sourceAttendance.toLocaleString('tr-TR')} kayıtlı katılım) rapor listesinden kaldırılsın mı?`,
+      confirmLabel: 'Raporu sil',
+      tone: 'danger',
+    })
+    if (!approved) return
+    await perform(async () => {
+      await deleteActivityReport(report.id, report.revision)
+      navigate('/events/reports', { replace: true })
+    })
+  }
   async function removePage() {
     if (!selected || pages.length <= 1) return
     if (
@@ -755,6 +771,11 @@ export function ActivityReportEditorPage() {
               onClick={() => void perform(save)}
             >
               {busy ? 'İşleniyor…' : 'Kaydet'}
+            </button>
+          )}
+          {manage && (
+            <button type="button" className="btn-danger" disabled={busy || dirty} onClick={() => void removeReport()}>
+              Raporu sil
             </button>
           )}
         </div>

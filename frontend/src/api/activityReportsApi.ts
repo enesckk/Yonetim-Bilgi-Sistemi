@@ -79,6 +79,10 @@ export const saveActivityReport = (detail: ActivityReportDetail) =>
       document: detail.document,
     },
   })
+export async function deleteActivityReport(id: string, revision: number): Promise<void> {
+  await apiRequest<boolean>(`${root}/${id}?revision=${revision}`, { method: 'DELETE' })
+  pendingReports.delete(`${getAccessToken()}:${id}`)
+}
 export const getReportAsset = (reportId: string, assetId: string) =>
   apiFetchBlob(`${root}/${reportId}/assets/${assetId}`)
 export function uploadReportAsset(id: string, file: File) {

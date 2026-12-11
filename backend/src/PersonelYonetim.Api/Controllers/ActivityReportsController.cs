@@ -20,6 +20,12 @@ public sealed class ActivityReportsController(ActivityReportService service) : C
     public async Task<IActionResult> Create([FromBody] ActivityReportInput input, CancellationToken ct) => OkData(new { id = await service.GenerateAsync(input, ct) });
     [HttpPut("{id:guid}")] [RequirePermission(PermissionCodes.EventsManage)] [RequestSizeLimit(8 * 1024 * 1024)]
     public async Task<IActionResult> Save(Guid id, [FromBody] ActivityReportUpdate input, CancellationToken ct) => OkData(await service.SaveAsync(id, input, ct));
+    [HttpDelete("{id:guid}")] [RequirePermission(PermissionCodes.EventsManage)]
+    public async Task<IActionResult> Delete(Guid id, [FromQuery] int revision, CancellationToken ct)
+    {
+        await service.DeleteAsync(id, revision, ct);
+        return OkData(true);
+    }
     [HttpPost("{id:guid}/assets")] [RequirePermission(PermissionCodes.EventsManage)] [RequestSizeLimit(9 * 1024 * 1024)]
     public async Task<IActionResult> Upload(Guid id, IFormFile file, CancellationToken ct)
     {

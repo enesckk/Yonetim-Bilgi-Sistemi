@@ -35,6 +35,30 @@ public class ActivityReportTests
     private static ActivityReportInput Annual => new("2026 Faaliyet Raporu", new(2026, 1, 1), new(2026, 12, 31));
     private static Event E(string title, DateTime start, int? actual = null, int? expected = null) => new() { Title = title, StartAtUtc = start, ActualAttendees = actual, ExpectedAttendees = expected, Description = "Açıklama: " + title, IsDateOnly = true, Status = EventStatus.Completed };
     [Fact]
+    public async Task Report_deletion_requires_manage_permission_and_preserves_the_other_report()
+    {
+        await using var f = await Fixture.New();
+        f.Db.Events.Add(E("Etkinlik", new(2026, 5, 10, 10, 0, 0, DateTimeKind.Utc), 100));
+        await f.Db.SaveChangesAsync();
+
+        await ActivityReport2026Seed.SeedAsync(f.Db);
+        var old = (await f.Service.GetAsync(ActivityReport2026Seed.ReportId)).Report;
+        var currentId = await f.Service.GenerateAsync(Annual);
+        var viewer = new ActivityReportService(f.Db, new User(PermissionCodes.EventsView, PermissionCodes.EmployeesViewAllUnits));
+        await Assert.ThrowsAsync<ForbiddenException>(() => viewer.DeleteAsync(old.Id, old.Revision));
+        await Assert.ThrowsAsync<ConflictException>(() => f.Service.DeleteAsync(old.Id, old.Revision + 1));
+        Assert.Equal(2, (await f.Service.ListAsync()).Count);
+
+        await f.Service.DeleteAsync(old.Id, old.Revision);
+        await ActivityReport2026Seed.SeedAsync(f.Db);
+        Assert.Equal(currentId, Assert.Single(await f.Service.ListAsync()).Id);
+        await Assert.ThrowsAsync<NotFoundException>(() => f.Service.GetAsync(old.Id));
+        Assert.True((await f.Db.ActivityReports.IgnoreQueryFilters().SingleAsync(r => r.Id == old.Id)).IsDeleted);
+        Assert.Equal(100, (await f.Service.GetAsync(currentId)).Report.SourceAttendance);
+        Assert.Single(await f.Db.Events.ToListAsync());
+    }
+
+    [Fact]
     public async Task Annual_report_uses_Turkey_date_boundaries_and_actual_attendance_only()
     {
         await using var f = await Fixture.New();
