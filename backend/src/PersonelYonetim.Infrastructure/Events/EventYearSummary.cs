@@ -18,9 +18,8 @@ public static class EventYearStatistics
         if (year is < 1900 or > 2100) throw new ValidationException("year", "1900 ile 2100 arasında bir yıl seçin.");
         var from = new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddHours(-3);
         var to = from.AddYears(1);
-        var now = DateTime.UtcNow;
         var rows = await events.Where(e => e.StartAtUtc >= from && e.StartAtUtc < to
-            && (e.Status == EventStatus.Completed || e.Status == EventStatus.Published && e.StartAtUtc < now))
+            && e.Status == EventStatus.Completed)
             .Select(e => new { e.Category, e.ActualAttendees,
                 SettlementAttendance = e.Settlements.Where(s => !s.IsDeleted).Sum(s => (long?)s.AttendanceCount) ?? 0 })
             .ToListAsync(ct);

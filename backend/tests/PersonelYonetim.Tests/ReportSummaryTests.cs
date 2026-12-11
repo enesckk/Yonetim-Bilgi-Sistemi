@@ -92,6 +92,21 @@ public sealed class ReportSummaryTests
         Assert.Null(past.FacilityVisits);
     }
     [Fact]
+    public async Task Year_summary_counts_completed_events_only()
+    {
+        await using var f = await Fixture.New();
+        var date = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        f.Db.Events.AddRange(
+            new Event { Title = "Planlandı", StartAtUtc = date, Status = EventStatus.Published, ActualAttendees = 999 },
+            new Event { Title = "Yapıldı", StartAtUtc = date, Status = EventStatus.Completed, ActualAttendees = 12 });
+        await f.Db.SaveChangesAsync();
+
+        var summary = await EventYearStatistics.CalculateAsync(f.Db.Events, 2024, default);
+        Assert.Equal(1, summary.CompletedEvents);
+        Assert.Equal(12L, summary.TotalAttendance);
+    }
+
+    [Fact]
     public async Task Source_import_is_atomic_and_preserves_repeated_month_rows_without_duplicate_reimport()
     {
         await using var f = await Fixture.New(); var unit = new OrganizationUnit { Name = "M. Sami Benli Kütüphanesi", Type = OrganizationUnitType.Facility }; f.Db.OrganizationUnits.Add(unit); await f.Db.SaveChangesAsync();

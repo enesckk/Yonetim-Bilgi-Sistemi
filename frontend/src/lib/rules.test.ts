@@ -1,4 +1,15 @@
 import { describe, expect, it } from 'vitest'
+import { eventPhase, eventPhaseLabel } from '@/api/eventsApi'
+
+describe('event status presentation', () => {
+  it('keeps an elapsed planned event planned until it is completed', () => {
+    const past = '2020-10-06T17:00:00Z'
+    expect(eventPhase(2, past)).toBe('planned')
+    expect(eventPhaseLabel(2, past)).toBe('Planlandı')
+    expect(eventPhase(4, past)).toBe('done')
+    expect(eventPhaseLabel(4, past)).toBe('Yapıldı')
+  })
+})
 import { formatRate, levelFromCoverage } from '@/lib/coverage'
 import { eventVenueCatalog, isLibraryVenue, venueSections } from '@/lib/eventVenues'
 import { formatPhone } from '@/lib/phone'

@@ -25,17 +25,14 @@ export function eventsLookbackFromUtc(months = 18): string {
   return d.toISOString()
 }
 
-export function eventPhase(status: EventStatus, startAtUtc: string): EventPhase {
-  if (status === 3 || status === 1) return 'other'
+export function eventPhase(status: EventStatus, _startAtUtc: string): EventPhase {
   if (status === 4) return 'done'
-  return new Date(startAtUtc).getTime() >= Date.now() ? 'planned' : 'done'
+  if (status === 2) return 'planned'
+  return 'other'
 }
 
-export function eventPhaseLabel(status: EventStatus, startAtUtc: string): string {
-  const phase = eventPhase(status, startAtUtc)
-  if (phase === 'planned') return 'Planlanan'
-  if (phase === 'done') return 'Yapılan'
-  return status === 3 ? 'İptal' : 'Taslak'
+export function eventPhaseLabel(status: EventStatus, _startAtUtc: string): string {
+  return EVENT_STATUSES.find(item => item.value === status)?.label ?? 'Taslak'
 }
 
 export const EVENT_RECURRENCE: { value: EventRecurrenceFrequency; label: string }[] = [

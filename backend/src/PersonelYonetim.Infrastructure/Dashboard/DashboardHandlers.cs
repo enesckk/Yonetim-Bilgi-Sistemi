@@ -5,6 +5,7 @@ using PersonelYonetim.Application.Common.Interfaces;
 using PersonelYonetim.Application.Features.Dashboard;
 using PersonelYonetim.Domain.Authorization;
 using PersonelYonetim.Domain.Enums;
+using PersonelYonetim.Domain.Settings;
 using PersonelYonetim.Infrastructure.Movements;
 using PersonelYonetim.Infrastructure.Persistence;
 using PersonelYonetim.Infrastructure.Reports;
@@ -171,6 +172,7 @@ public sealed class GetDashboardSummaryHandler
 
         var participationYear = DateTime.UtcNow.AddHours(3).Year;
         long reachedCitizens = 0;
+        long? scienceReportedAttendance = null;
         var totalEvents = 0;
         var totalProjects = 0;
         if (_currentUser.HasPermission(PermissionCodes.EventsView))
@@ -179,6 +181,17 @@ public sealed class GetDashboardSummaryHandler
             if (allowedUnits is not null)
                 events = events.Where(e => e.FacilityId != null && allowedUnits.Contains(e.FacilityId.Value));
             reachedCitizens = (await PersonelYonetim.Infrastructure.Events.EventYearStatistics.CalculateAsync(events, participationYear, cancellationToken)).TotalAttendance;
+            if (allowedUnits is null)
+            {
+                var reportedKey = AppSettingKeys.ScienceReportedAttendance(participationYear);
+                var reportedValue = await _db.AppSettings.AsNoTracking()
+                    .Where(setting => setting.Key == reportedKey)
+                    .Select(setting => setting.Value)
+                    .SingleOrDefaultAsync(cancellationToken);
+                if (long.TryParse(reportedValue, out var reported) && reported >= 0)
+                    scienceReportedAttendance = reported;
+            }
+
             totalProjects = await events.CountAsync(e => e.Category == EventCategories.Project, cancellationToken);
             totalEvents = await events.CountAsync(e => e.Category == null || e.Category != EventCategories.Project, cancellationToken);
         }
@@ -190,6 +203,7 @@ public sealed class GetDashboardSummaryHandler
             TotalProjects = totalProjects,
             ParticipationYear = participationYear,
             ReachedCitizens = reachedCitizens,
+            ScienceReportedAttendance = scienceReportedAttendance,
             ActiveEmployees = active,
             PassiveEmployees = passive,
             TotalUnits = totalUnits,

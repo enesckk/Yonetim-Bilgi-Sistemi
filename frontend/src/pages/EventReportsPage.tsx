@@ -436,6 +436,7 @@ export function ActivityReportEditorPage() {
   const [reload, setReload] = useState(0)
   const [notice, setNotice] = useState('')
   const [assetPickerOpen, setAssetPickerOpen] = useState(false)
+  const [mobilePagesOpen, setMobilePagesOpen] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const replaceAt = useRef<number | null>(null)
   const presentation = useRef<HTMLDivElement>(null)
@@ -445,6 +446,7 @@ export function ActivityReportEditorPage() {
     setError('')
     setDirty(false)
     setIndex(0)
+    setMobilePagesOpen(false)
     setDetail(null)
     void getActivityReport(reportId!)
       .then((r) => {
@@ -745,38 +747,32 @@ export function ActivityReportEditorPage() {
           </span>
         </div>
         <div className="activity-editor-actions">
-          <button type="button" className="btn-primary" disabled={busy} onClick={() => void exportFile('word')}>{dirty ? 'Kaydet ve Word indir' : 'Word indir'}</button>
-
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={busy}
-            onClick={() => void exportFile('excel')}
-          >
-            Excel indir
-          </button>
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={busy}
-            onClick={() => void exportFile('pdf')}
-          >
-            {dirty ? 'Kaydet ve PDF indir' : 'PDF indir'}
-          </button>
-          {manage && (
+          <details className="activity-action-menu">
+            <summary className="btn-secondary">İndir</summary>
+            <div>
+              <button type="button" className="btn-secondary" disabled={busy} onClick={() => void exportFile('word')}>{dirty ? 'Kaydet ve Word indir' : 'Word indir'}</button>
+              <button type="button" className="btn-secondary" disabled={busy} onClick={() => void exportFile('excel')}>Excel indir</button>
+              <button type="button" className="btn-secondary" disabled={busy} onClick={() => void exportFile('pdf')}>{dirty ? 'Kaydet ve PDF indir' : 'PDF indir'}</button>
+            </div>
+          </details>
+          {manage && dirty && (
             <button
               type="button"
               className="btn-primary"
-              disabled={busy || !dirty}
+              disabled={busy}
               onClick={() => void perform(save)}
             >
               {busy ? 'İşleniyor…' : 'Kaydet'}
             </button>
           )}
           {manage && (
-            <button type="button" className="btn-danger" disabled={busy || dirty} onClick={() => void removeReport()}>
-              Raporu sil
-            </button>
+            <details className="activity-action-menu">
+              <summary className="btn-secondary">Rapor işlemleri</summary>
+              <div>
+                <button type="button" className="btn-secondary" disabled={busy} onClick={() => void newCopy()}>Güncel verilerle yeni kopya</button>
+                <button type="button" className="btn-danger" disabled={busy || dirty} onClick={() => void removeReport()}>Raporu sil</button>
+              </div>
+            </details>
           )}
         </div>
       </header>
@@ -809,16 +805,6 @@ export function ActivityReportEditorPage() {
             Sunum
           </button>
         </div>
-        {manage && (
-          <button
-            type="button"
-            className="activity-copy"
-            disabled={busy}
-            onClick={() => void newCopy()}
-          >
-            Güncel verilerle yeni kopya
-          </button>
-        )}
       </div>
       {error && (
         <p className="form-error activity-editor-notice" role="alert">
@@ -830,40 +816,33 @@ export function ActivityReportEditorPage() {
           {notice}
         </p>
       )}
-      {detail.document.recordsWithoutImages > 0 && mode !== 'present' && (
-        <details className="activity-source-warning">
-          <summary>
-            {detail.document.recordsWithoutImages} kaynak kayıtta rapor için görsel seçilmemiş
-          </summary>
-          <p>
-            Etkinlik detayındaki “Faaliyet raporunda kullan” kutusunu işaretleyin; ardından güncel
-            verilerle yeni kopya oluşturun. Bu rapora Düzenleme bölümünden ayrıca görsel
-            ekleyebilirsiniz.
-          </p>
-          <p>
-            Bu rapor kaydedilmiş bir kopyadır. Etkinliklerdeki sonraki değişiklikler mevcut raporun
-            üzerine yazılmaz.
-          </p>
-        </details>
-      )}
       <div className={`activity-workspace mode-${mode}`}>
         {mode !== 'present' && (
-          <aside className="activity-page-list">
+          <aside className={`activity-page-list ${mobilePagesOpen ? 'is-open' : ''}`}>
             <div>
               <h3>Sayfalar</h3>
+              <button
+                type="button"
+                className="btn-secondary activity-mobile-pages"
+                aria-expanded={mobilePagesOpen}
+                aria-controls="activity-report-pages"
+                onClick={() => setMobilePagesOpen(open => !open)}
+              >
+                Sayfalar ({index + 1}/{pages.length})
+              </button>
               {manage && (
                 <button type="button" disabled={busy} className="btn-secondary" onClick={addPage}>
                   + Sayfa
                 </button>
               )}
             </div>
-            <nav aria-label="Rapor sayfaları">
+            <nav id="activity-report-pages" aria-label="Rapor sayfaları">
               {pages.map((p, i) => (
                 <button
                   type="button"
                   key={p.id}
                   className={i === index ? 'selected' : ''}
-                  onClick={() => setIndex(i)}
+                  onClick={() => { setIndex(i); setMobilePagesOpen(false) }}
                 >
                   <span>{i + 1}</span>
                   <strong>{p.title || 'Başlıksız sayfa'}</strong>
@@ -1084,6 +1063,22 @@ export function ActivityReportEditorPage() {
           <Paper detail={detail} page={selected} index={index} />
         </div>
       </div>
+      {detail.document.recordsWithoutImages > 0 && mode !== 'present' && (
+        <details className="activity-source-warning">
+          <summary>
+            {detail.document.recordsWithoutImages} kaynak kayıtta rapor için görsel seçilmemiş
+          </summary>
+          <p>
+            Etkinlik detayındaki “Faaliyet raporunda kullan” kutusunu işaretleyin; ardından güncel
+            verilerle yeni kopya oluşturun. Bu rapora Düzenleme bölümünden ayrıca görsel
+            ekleyebilirsiniz.
+          </p>
+          <p>
+            Bu rapor kaydedilmiş bir kopyadır. Etkinliklerdeki sonraki değişiklikler mevcut raporun
+            üzerine yazılmaz.
+          </p>
+        </details>
+      )}
       <div className="activity-page-navigation">
         <button
           type="button"

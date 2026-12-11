@@ -1,3 +1,4 @@
+import '@/styles/responsiveOperations.css'
 import { AppUpdateNotice } from '@/components/AppUpdateNotice'
 import { PwaInstallPrompt } from '@/components/PwaInstallPrompt'
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
